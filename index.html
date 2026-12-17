@@ -29,7 +29,6 @@
     border: 1px solid rgba(255,255,255,.3); background: rgba(20,20,35,.5); color: #fff; font-size: 18px; opacity: 0; transition: opacity 1s 3s; cursor: pointer; }
   body.open #music { opacity: 1; }
   #music.off { color: rgba(255,255,255,.35); text-decoration: line-through; }
-  #yt { position: fixed; left: -10px; bottom: -10px; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; z-index: 0; }
   #tip { position: fixed; left: 0; right: 0; bottom: 2.5%; text-align: center; z-index: 5; color: rgba(255,255,255,.55);
     font: 13px 'Inter', sans-serif; opacity: 0; transition: opacity 1.5s 6s; pointer-events: none; }
   body.open #tip { opacity: 1; }
@@ -47,7 +46,7 @@
 <div id="title"></div>
 <button id="reset" aria-label="Reset view">⟲</button>
 <button id="music" aria-label="Music">♫</button>
-<div id="yt"></div>
+<audio id="song" src="song.mp3" loop preload="auto"></audio>
 <div id="tip">pinch to zoom · drag to turn</div>
 
 <script type="module">
@@ -56,7 +55,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 /* ================= SETTINGS ================= */
 const HER_NAME = "";                 // e.g. "Priya" — shows "I love you, Priya" at the end
-const SONG_YT_ID = "uUumQiQG-5A";    // Mohabbat Si Zamana Si (YouTube). Original Sandeep Aulakh audio: "FiRaQFPXbPU"
 /* ============================================ */
 
 const LOVE = [
@@ -295,23 +293,18 @@ function spawnSpark(i) {
   spLife[i] = 1;
 }
 
-/* ---------- background song (YouTube) ---------- */
-let yt = null, ytReady = false, wantMusic = false, musicOn = true;
-window.onYouTubeIframeAPIReady = () => {
-  yt = new YT.Player('yt', { width: 2, height: 2, videoId: SONG_YT_ID,
-    playerVars: { autoplay: 1, mute: 1, controls: 0, loop: 1, playlist: SONG_YT_ID, playsinline: 1, rel: 0 },
-    events: { onReady: () => { ytReady = true; try { yt.mute(); yt.playVideo(); } catch(e){} if (wantMusic) startMusic(); } } });
-};
-{ const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag); }
+/* ---------- background song: put song.mp3 next to index.html ---------- */
+const song = document.getElementById('song'); song.volume = 0.85;
+let wantMusic = false, musicOn = true;
 function startMusic() {
-  wantMusic = true; if (!ytReady || !musicOn) return;
-  try { yt.seekTo(0, true); yt.unMute(); yt.setVolume(85); yt.playVideo(); } catch(e) {}
+  wantMusic = true; if (!musicOn) return;
+  song.currentTime = 0; const p = song.play(); if (p && p.catch) p.catch(() => {});
 }
 document.getElementById('music').onclick = (e) => {
   e.stopPropagation(); musicOn = !musicOn; e.currentTarget.classList.toggle('off', !musicOn);
-  if (!ytReady) return; if (musicOn) { yt.unMute(); yt.playVideo(); } else { yt.pauseVideo(); }
+  if (musicOn) { const p = song.play(); if (p && p.catch) p.catch(() => {}); } else song.pause();
 };
-// first touch anywhere also starts the song (browsers block sound until a tap)
+// browsers allow sound only after a tap, so the first touch starts the song
 addEventListener('pointerdown', () => { if (!wantMusic) startMusic(); }, { once: true });
 
 /* ---------- interaction ---------- */

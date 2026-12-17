@@ -295,17 +295,19 @@ function spawnSpark(i) {
 
 /* ---------- background song: put song.mp3 next to index.html ---------- */
 const song = document.getElementById('song'); song.volume = 0.85;
-let wantMusic = false, musicOn = true;
+let musicOn = true, started = false;
 function startMusic() {
-  wantMusic = true; if (!musicOn) return;
-  song.currentTime = 0; const p = song.play(); if (p && p.catch) p.catch(() => {});
+  if (!musicOn || (started && !song.paused)) return;
+  const p = song.play();
+  if (p && p.then) p.then(() => { started = true; }).catch(() => {}); else started = true;
 }
 document.getElementById('music').onclick = (e) => {
   e.stopPropagation(); musicOn = !musicOn; e.currentTarget.classList.toggle('off', !musicOn);
-  if (musicOn) { const p = song.play(); if (p && p.catch) p.catch(() => {}); } else song.pause();
+  if (musicOn) startMusic(); else song.pause();
 };
-// browsers allow sound only after a tap, so the first touch starts the song
-addEventListener('pointerdown', () => { if (!wantMusic) startMusic(); }, { once: true });
+// Phones only allow sound after a real tap (touchend / click), so try on every tap until it plays
+['touchend', 'pointerup', 'click', 'keydown'].forEach(ev =>
+  addEventListener(ev, () => { if (!started) startMusic(); }, { passive: true }));
 
 /* ---------- interaction ---------- */
 let state = 'bud', t0 = 0;
@@ -317,6 +319,7 @@ renderer.domElement.addEventListener('pointerup', e => {
 });
 document.getElementById('reset').onclick = homeView;
 function bloom() {
+  startMusic();
   state = 'blooming'; t0 = clock.getElapsedTime(); document.body.classList.add('open');
   sparkRate = 1; controls.autoRotate = true; controls.autoRotateSpeed = 0.7;
 }
